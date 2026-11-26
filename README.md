@@ -1,35 +1,139 @@
-# equity_audit: a pretraining-free linguistic-equity audit
+# Auditing Linguistic Equity in Maternal-Health AI
+<img width="367" height="326" alt="Screenshot 2026-11-26 at 22 12 33" src="https://github.com/user-attachments/assets/3df274f4-15f6-4eb3-8c29-bc255111dd05" />
 
-This is the code for *Translated, Yet Unheard: Auditing Linguistic Equity in Maternal-Health AI from Low-Resource African Languages to the Global South*. It audits any parallel corpus stored as a **row-aligned sheet** (one row per item, one column per language). It runs on a single CPU core and uses no pretrained models.
+**Beyond translation accuracy: measuring whether maternal-health AI preserves linguistic representation, semantic alignment, and risk-related information across low-resource African languages.**
+This repository contains the reproducible implementation of our research, *Translated, Yet Unheard: Auditing Linguistic Equity in Maternal-Health AI from Low-Resource African Languages to the Global South.*
 
-## Quick start
-```bash
-pip install -r requirements.txt
-python run_audit.py --data Maternal_Multlingual_Dataset_Uganda_2026.xls --out outputs
-python -m pytest tests        # four fast unit tests
-```
-The full run (three corpus versions × five splits) takes about 10 minutes on one core. It writes:
+## Why This Research Matters
+Language accessibility does not automatically translate into linguistic equity.
 
-| File | Contents |
-|---|---|
-| `outputs/results.json` | every number in the paper |
-| `outputs/numbers.tex` | the same numbers as LaTeX macros, which the paper `\input`s |
-| `outputs/figures/*.pdf` | all paper figures |
+An AI system may support multiple languages and still fail to represent them equally. Missing responses, inconsistent translations, positional misalignment, reduced linguistic richness, and cross-lingual semantic divergence can introduce hidden inequalities into multilingual maternal-health datasets.
 
-## Pipeline
-| Stage | Module | What it does |
+This research investigates a fundamental question:
+
+> **When maternal-health information is translated across languages, does its meaning, representation, and clinical relevance survive?**
+The project introduces a reproducible computational auditing framework designed to identify, measure, and expose linguistic disparities in multilingual maternal-health dialogue datasets.
+
+## Research Contributions
+The framework moves beyond conventional translation evaluation through five interconnected contributions:
+
+- **Dataset Integrity Auditing:** Identifies missing responses, placeholder content, encoding corruption, and cross-language alignment errors.
+- **Cross-Lingual Semantic Alignment:** Evaluates multilingual representations using character-level features, Orthogonal Procrustes, and Sinkhorn-refined Procrustes alignment (CL-SPA).
+- **Linguistic Equity Measurement:** Quantifies completeness, linguistic richness, and semantic alignment through the Linguistic Equity Score (LES).
+- **Cross-Lingual Risk Stratification:** Investigates how linguistic disparities affect the transfer of classification signals across languages using leakage-free zero-shot evaluation.
+- **Topic-Practice Clinical Exposure Network (TPCEN):** Uses topic modelling and network analysis to examine differences in thematic representation across languages.
+
+## Technical Architecture
+
+The pipeline consists of eight interconnected stages:
+
+| Stage | Module | Function |
 |---|---|---|
-| 1 Data | `data.py` | Loads the sheet. Repairs Mac Roman mojibake. Flags non-answers (placeholders such as "Repeated", "[No answer provided…]", editorial notes, generated filler). Builds three corpora: **gold** (row-aligned), **released** (blank cells dropped, then paired by list position) and **repaired**. |
-| 2 Integrity | `integrity.py` | Reports blank cells per language and category. Measures index drift in the positional export. Blindly re-aligns the target language to a related **bridge** language (Runyankore→Luganda) by monotonic dynamic programming over shared character n-grams. Scores that repair against the gold rows. |
-| 3 Features | `features.py` | Per-language character 2–5-gram TF-IDF, reduced to a 128-d truncated SVD and L2-normalised. |
-| 4 Alignment | `alignment.py` | Orthogonal Procrustes and CL-SPA (Sinkhorn-refined Procrustes) into English space. Reports P@1, P@5 and MRR against **all** English items, with a translation-budget curve. |
-| 5 Equity | `equity.py` | Linguistic Equity Score (completeness, richness, alignment) with bootstrap CIs. Also reports a variant without the richness term. |
-| 6 Transfer | `transfer.py` | In-language classifiers, plus leakage-free zero-shot transfer: the classifier and the map never see the test pairs. |
-| 7 Topics/stats | `topics.py`, `stats.py` | NMF topic network (TPCEN) as a diagnostic, and Kruskal–Wallis richness tests with Holm correction. |
-| 8 Report | `pipeline.py`, `figures.py` | `results.json`, `numbers.tex` and figures. |
+| 1. Data preparation | `data.py` | Loads multilingual data, repairs Mac Roman encoding issues, and identifies non-answers and generated filler. |
+| 2. Integrity auditing | `integrity.py` | Measures missingness, positional drift, and cross-language row misalignment. |
+| 3. Feature extraction | `features.py` | Generates character-level TF-IDF representations using 2–5-grams, 128-dimensional truncated SVD, and L2 normalisation. |
+| 4. Semantic alignment | `alignment.py` | Implements Orthogonal Procrustes and CL-SPA, evaluating P@1, P@5, and MRR. |
+| 5. Equity measurement | `equity.py` | Computes LES, bootstrap confidence intervals, and an alternative score excluding linguistic richness. |
+| 6. Cross-lingual transfer | `transfer.py` | Evaluates in-language classification and leakage-free zero-shot transfer. |
+| 7. Topic and statistical analysis | `topics.py`, `stats.py` | Constructs the TPCEN diagnostic network and performs Kruskal–Wallis tests with Holm correction. |
+| 8. Reproducible reporting | `pipeline.py`, `figures.py` | Generates research results, LaTeX macros, and publication-ready figures. |
 
-## Using it on another corpus
-Supply a sheet with columns `Category`, `Question` and one column per language. Then set `languages`, `pivot`, `bridge` and `repair_target` in `equity_audit/config.py`. The bridge must be a language that is correctly aligned with the pivot and closely related to the target.
+## Getting Started
 
-## Data note
-The earlier `maternal_multilingual_dataset.py` release stored each language as a list with blank cells removed, and paired items by list index. In four categories this misaligns most Runyankore answers. Always pair by sheet row (`row_id`), never by position.
+### Requirements
+
+- Python
+- Single CPU core
+- Dependencies listed in `requirements.txt`
+
+**No pretrained language models, GPUs, or external embedding services are required.**
+
+### Installation
+
+```bash
+git clone https://github.com/RonaldKato/MaHealthBiasAudit-v2.git
+cd MaHealthBiasAudit-v2
+
+pip install -r requirements.txt
+```
+
+### Run the Audit
+
+```bash
+python run_audit.py \
+  --data Maternal_Multlingual_Dataset_Uganda_2026.xls \
+  --out outputs
+```
+
+### Run Tests
+
+```bash
+python -m pytest tests
+```
+
+The test suite includes four fast unit tests.
+
+**Computational requirements:** The complete experiment, covering three corpus versions and five splits, takes approximately 10 minutes on a single CPU core.
+
+## Reproducible Research Outputs
+Every experiment generates structured outputs designed to support independent verification and publication reproducibility.
+
+| Output | Description |
+|---|---|
+| `outputs/results.json` | Machine-readable experimental results and reported metrics. |
+| `outputs/numbers.tex` | LaTeX macros containing the same numerical results for integration into the research paper. |
+| `outputs/figures/*.pdf` | Publication-ready figures generated by the pipeline. |
+
+The LaTeX output allows the manuscript to reference experimentally generated values directly, reducing inconsistencies between reported results and computational outputs.
+
+## Applying the Framework to Other Languages and Datasets
+The framework is designed to extend beyond the original Ugandan maternal-health dataset.
+
+To audit another parallel multilingual corpus, provide a spreadsheet containing:
+
+| Column | Description |
+|---|---|
+| `Category` | Dialogue or question category. |
+| `Question` | Reference question or source-language item. |
+| Language columns | One column for each supported language. |
+
+Configure the following parameters in `equity_audit/config.py`:
+
+```python
+languages
+pivot
+bridge
+repair_target
+```
+
+The bridge language must be correctly aligned with the pivot language and linguistically related to the target language.
+
+This configuration enables the framework to be adapted to other multilingual datasets and low-resource language settings.
+
+## Data Integrity: An Important Methodological Consideration
+The earlier `maternal_multilingual_dataset.py` release stored each language as a separate list after removing blank cells. Pairing entries by list position consequently introduced alignment errors, particularly across four categories containing substantial Runyankore misalignment.
+
+This repository investigates the consequences through three corpus variants:
+1. **Gold:** Original row-aligned dataset, preserving correspondence between languages.
+2. **Released:** Reconstructed positional export, reflecting the earlier data-release procedure.
+3. **Repaired:** Alignment-corrected corpus generated through the bridge-language repair procedure.
+
+The integrity module evaluates positional drift and compares repaired alignment against the original gold rows.
+
+> **Critical methodological principle:** Multilingual responses must be paired using their original `row_id`, never their position in independently filtered language lists.
+This distinction is essential for preserving the validity of cross-lingual evaluation.
+
+## Research Philosophy
+We believe multilingual AI should be evaluated not only by the languages it claims to support, but also by the quality, completeness, and fairness with which it represents them.
+
+A language appearing in a dataset does not necessarily mean its speakers are equally represented. Likewise, translation availability does not guarantee preservation of meaning or clinically relevant information.
+
+**Translated, Yet Unheard makes these hidden inequalities measurable, reproducible, and open to scientific scrutiny.**
+Our broader objective is to contribute towards more linguistically inclusive, accountable, and trustworthy AI systems for maternal healthcare and other critical applications across the Global South.
+
+## Acknowledgement
+This research contributes to ongoing efforts to advance inclusive, trustworthy, and culturally responsive artificial intelligence for underserved language communities.
+
+---
+
+**Because supporting a language is only the beginning. Ensuring that it is heard, understood, and fairly represented is the real measure of linguistic inclusion.**
